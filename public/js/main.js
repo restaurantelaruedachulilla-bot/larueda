@@ -1,11 +1,33 @@
 document.getElementById('anio').textContent = new Date().getFullYear();
 
-// Cartel de cierre por descanso del personal (9-15 de noviembre de 2026).
+// Periodos de cierre por descanso del personal. "aviso" es el cartel superior (solo se ve mientras
+// dura el cierre) y "mensaje" es lo que se le explica a quien elige una de esas fechas al reservar.
+// El bloqueo real de las reservas se hace en el servidor con cierres.json; esto solo informa.
+const PERIODOS_CIERRE = [
+  {
+    desde: '2026-09-21',
+    hasta: '2026-09-25',
+    aviso: '📅 Estamos cerrados por descanso del personal hasta el viernes 25 de septiembre. ¡Volvemos a nuestro horario habitual el sábado 26!',
+    mensaje: 'Estamos cerrados por descanso del personal del 21 al 25 de septiembre. Volvemos a nuestro horario habitual el sábado 26 de septiembre. Elige otra fecha o llámanos al 613 72 76 80.',
+  },
+  {
+    desde: '2026-11-09',
+    hasta: '2026-11-15',
+    aviso: '📅 Esta semana (del 9 al 15 de noviembre) estamos cerrados por descanso del personal. ¡Volvemos el 16 de noviembre!',
+    mensaje: 'Estamos cerrados por descanso del personal del 9 al 15 de noviembre. Volvemos el 16 de noviembre. Elige otra fecha o llámanos al 613 72 76 80.',
+  },
+];
+
+function periodoCierre(fechaISO) {
+  return PERIODOS_CIERRE.find((p) => fechaISO >= p.desde && fechaISO <= p.hasta) || null;
+}
+
 (function mostrarAvisoCierre() {
-  const hoy = new Date().toLocaleDateString('sv-SE');
-  if (hoy >= '2026-11-09' && hoy <= '2026-11-15') {
-    document.getElementById('aviso-cierre').hidden = false;
-  }
+  const periodo = periodoCierre(new Date().toLocaleDateString('sv-SE'));
+  if (!periodo) return;
+  const aviso = document.getElementById('aviso-cierre');
+  aviso.querySelector('p').textContent = periodo.aviso;
+  aviso.hidden = false;
 })();
 
 // Los 14 alergenos de declaracion obligatoria segun el Reglamento (UE) 1169/2011.
@@ -274,6 +296,14 @@ async function actualizarTurnos() {
   if (!fecha) {
     selectTurno.innerHTML = '<option value="" data-i18n>Elige antes la fecha y el número de personas</option>';
     turnoAyuda.textContent = '';
+    return;
+  }
+
+  const cierre = periodoCierre(fecha);
+  if (cierre) {
+    selectTurno.innerHTML = '<option value="" data-i18n>Cerrado por descanso del personal</option>';
+    turnoAyuda.textContent = cierre.mensaje;
+    refrescarTraduccion([selectTurno, turnoAyuda]);
     return;
   }
 
