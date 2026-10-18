@@ -99,7 +99,28 @@
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  margin-bottom: 0.75rem;
+  cursor: pointer;
+}
+.cat-card.cat-abierta .cat-card-header { margin-bottom: 0.75rem; }
+.cat-card-cuerpo[hidden] { display: none; }
+.btn-toggle-cat {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: #f3ece2;
+  color: var(--color-brick);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.cat-flecha { display: inline-block; transition: transform 0.15s; }
+.cat-card.cat-abierta .cat-flecha { transform: rotate(90deg); }
+.cat-contador {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: #9c8a74;
+  white-space: nowrap;
 }
 .input-categoria-nota {
   width: 100%;

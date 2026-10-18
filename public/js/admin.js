@@ -118,24 +118,61 @@ async function cargarCartaAdmin() {
   renderCategorias();
 }
 
+// Categorias de la carta que estan desplegadas en el panel. Se guarda por objeto (no por indice)
+// para que siga igual al reordenar o borrar, y fuera de menuActual para no guardarse en la carta.
+const categoriasAbiertas = new WeakSet();
+
+function aplicarEstadoCategoria(catEl, abierta) {
+  catEl.classList.toggle('cat-abierta', abierta);
+  catEl.querySelector('.cat-card-cuerpo').hidden = !abierta;
+  const toggle = catEl.querySelector('.btn-toggle-cat');
+  toggle.setAttribute('aria-expanded', String(abierta));
+  toggle.title = abierta ? 'Cerrar sección' : 'Abrir sección';
+  // Mientras estaban ocultos, los campos que crecen solos no han podido medir su altura.
+  if (abierta) catEl.querySelectorAll('textarea.campo-auto').forEach(autoRedimensionar);
+}
+
+function actualizarContadorPlatos(ci) {
+  const contador = document.querySelector(`#lista-categorias .cat-card[data-ci="${ci}"] .cat-contador`);
+  if (!contador) return;
+  const n = menuActual.carta[ci].platos.length;
+  contador.textContent = n === 1 ? '1 plato' : `${n} platos`;
+}
+
 function renderCategorias() {
   const cont = document.getElementById('lista-categorias');
   cont.innerHTML = '';
   menuActual.carta.forEach((cat, ci) => {
     const catEl = document.createElement('div');
     catEl.className = 'cat-card';
+    catEl.dataset.ci = ci;
     catEl.innerHTML = `
       <div class="cat-card-header">
         <span class="asa-arrastre-cat" title="Mantén pulsado y arrastra para reordenar">⠿</span>
+        <button type="button" class="btn-toggle-cat" aria-expanded="false"><span class="cat-flecha">▸</span></button>
         <input type="text" value="${atributo(cat.categoria)}" data-cat="${ci}" class="input-categoria">
+        <span class="cat-contador"></span>
         <button class="btn-icon btn-borrar-cat" data-cat="${ci}" title="Eliminar categoría">🗑️</button>
       </div>
-      <input type="text" placeholder="Nota de la categoría (opcional, ej. condiciones)" value="${atributo(cat.nota)}" data-cat="${ci}" class="input-categoria-nota">
-      <div class="platos-lista" data-cat="${ci}"></div>
-      <button class="btn-add-plato" data-cat="${ci}">+ Añadir plato</button>
+      <div class="cat-card-cuerpo" hidden>
+        <input type="text" placeholder="Nota de la categoría (opcional, ej. condiciones)" value="${atributo(cat.nota)}" data-cat="${ci}" class="input-categoria-nota">
+        <div class="platos-lista" data-cat="${ci}"></div>
+        <button class="btn-add-plato" data-cat="${ci}">+ Añadir plato</button>
+      </div>
     `;
     cont.appendChild(catEl);
     renderPlatos(ci);
+    aplicarEstadoCategoria(catEl, categoriasAbiertas.has(cat));
+
+    catEl.querySelector('.cat-card-header').addEventListener('click', (e) => {
+      if (e.target.closest('.asa-arrastre-cat, .btn-borrar-cat')) return;
+      const abierta = categoriasAbiertas.has(cat);
+      // Con la sección cerrada, pinchar en cualquier parte (incluido el nombre) la abre.
+      // Con ella abierta, el nombre se puede editar y solo se cierra con la flecha o el hueco libre.
+      if (abierta && e.target.closest('.input-categoria')) return;
+      if (abierta) categoriasAbiertas.delete(cat); else categoriasAbiertas.add(cat);
+      aplicarEstadoCategoria(catEl, !abierta);
+    });
   });
 
   cont.querySelectorAll('.input-categoria').forEach((input) => {
@@ -244,6 +281,7 @@ function renderPlatos(ci) {
       </div>
     </div>
   `).join('');
+  actualizarContadorPlatos(ci);
 
   cont.querySelectorAll('input, textarea').forEach((input) => {
     input.addEventListener('input', (e) => {
