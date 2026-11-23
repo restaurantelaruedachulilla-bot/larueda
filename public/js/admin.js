@@ -328,7 +328,9 @@ function renderPlatos(ci) {
 }
 
 document.getElementById('btn-add-categoria').addEventListener('click', () => {
-  menuActual.carta.push({ categoria: 'Nueva categoría', platos: [] });
+  const nueva = { categoria: 'Nueva categoría', platos: [] };
+  menuActual.carta.push(nueva);
+  categoriasAbiertas.add(nueva);
   renderCategorias();
 });
 
@@ -337,20 +339,74 @@ document.getElementById('btn-guardar-menus').addEventListener('click', () => gua
 document.getElementById('btn-guardar-vinos').addEventListener('click', () => guardarMenu('guardar-mensaje-vinos'));
 
 // ---------- Vinos ----------
+// Familias y denominaciones desplegadas en el panel. Se guardan por objeto (no por indice) para
+// que sigan igual al reordenar o borrar, y fuera de menuActual para no guardarse en la carta.
+const vinosCategoriasAbiertas = new WeakSet();
+const vinosGruposAbiertos = new WeakSet();
+
+function textoContadorVinos(n) {
+  return n === 1 ? '1 vino' : `${n} vinos`;
+}
+
+function actualizarContadoresVinos(ci, gi) {
+  const cat = menuActual.vinos[ci];
+  if (!cat) return;
+  const catEl = document.querySelector(`#lista-vinos-categorias .cat-card[data-ci="${ci}"]`);
+  if (catEl) {
+    const total = cat.grupos.reduce((s, g) => s + g.vinos.length, 0);
+    catEl.querySelector(':scope > .cat-card-header > .cat-contador').textContent = textoContadorVinos(total);
+  }
+  if (gi !== undefined && cat.grupos[gi]) {
+    const gEl = document.querySelector(`#lista-vinos-categorias .seccion-edit[data-ci="${ci}"][data-gi="${gi}"]`);
+    if (gEl) gEl.querySelector('.seccion-edit-header .cat-contador').textContent = textoContadorVinos(cat.grupos[gi].vinos.length);
+  }
+}
+
+function aplicarEstadoGrupoVinos(grupoEl, abierto) {
+  grupoEl.classList.toggle('grupo-abierto', abierto);
+  grupoEl.querySelector('.seccion-cuerpo').hidden = !abierto;
+  const toggle = grupoEl.querySelector('.btn-toggle-cat');
+  toggle.setAttribute('aria-expanded', String(abierto));
+  toggle.title = abierto ? 'Cerrar denominación' : 'Abrir denominación';
+}
+
+// Pinchar en la cabecera abre lo que esta cerrado. Con lo abierto, el nombre se puede editar sin
+// que se cierre; se cierra con la flecha o pinchando en un hueco libre de la cabecera.
+function alPincharCabeceraDesplegable(e, abierto, ignorar, nombreInput) {
+  if (e.target.closest(ignorar)) return null;
+  if (abierto && e.target.closest(nombreInput)) return null;
+  return !abierto;
+}
+
 function renderVinosCategorias() {
   const cont = document.getElementById('lista-vinos-categorias');
   cont.innerHTML = menuActual.vinos.map((cat, ci) => `
     <div class="cat-card" data-ci="${ci}">
       <div class="cat-card-header">
+        <button type="button" class="btn-toggle-cat" aria-expanded="false"><span class="cat-flecha">▸</span></button>
         <input type="text" value="${atributo(cat.categoria)}" data-ci="${ci}" class="input-vinos-categoria">
+        <span class="cat-contador"></span>
         <button class="btn-icon btn-borrar-vinos-cat" data-ci="${ci}" title="Eliminar apartado">🗑️</button>
       </div>
-      <div class="vinos-grupos-lista" data-ci="${ci}"></div>
-      <button class="btn-add-linea btn-add-grupo" data-ci="${ci}">+ Añadir denominación de origen</button>
+      <div class="cat-card-cuerpo" hidden>
+        <div class="vinos-grupos-lista" data-ci="${ci}"></div>
+        <button class="btn-add-linea btn-add-grupo" data-ci="${ci}">+ Añadir denominación de origen</button>
+      </div>
     </div>
   `).join('');
 
-  menuActual.vinos.forEach((cat, ci) => renderVinosGrupos(ci));
+  menuActual.vinos.forEach((cat, ci) => {
+    renderVinosGrupos(ci);
+    const catEl = cont.querySelector(`.cat-card[data-ci="${ci}"]`);
+    aplicarEstadoCategoria(catEl, vinosCategoriasAbiertas.has(cat));
+    catEl.querySelector(':scope > .cat-card-header').addEventListener('click', (e) => {
+      const abierta = vinosCategoriasAbiertas.has(cat);
+      const nuevo = alPincharCabeceraDesplegable(e, abierta, '.btn-borrar-vinos-cat', '.input-vinos-categoria');
+      if (nuevo === null) return;
+      if (nuevo) vinosCategoriasAbiertas.add(cat); else vinosCategoriasAbiertas.delete(cat);
+      aplicarEstadoCategoria(catEl, nuevo);
+    });
+  });
 
   cont.querySelectorAll('.input-vinos-categoria').forEach((input) => {
     input.addEventListener('input', (e) => {
@@ -368,7 +424,9 @@ function renderVinosCategorias() {
   cont.querySelectorAll('.btn-add-grupo').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       const ci = Number(e.target.dataset.ci);
-      menuActual.vinos[ci].grupos.push({ denominacion: '', vinos: [{ nombre: '', precioCopa: '', precioBotella: '', descripcion: '', visible: true }] });
+      const nuevoGrupo = { denominacion: '', vinos: [{ nombre: '', precioCopa: '', precioBotella: '', descripcion: '', visible: true }] };
+      menuActual.vinos[ci].grupos.push(nuevoGrupo);
+      vinosGruposAbiertos.add(nuevoGrupo);
       renderVinosGrupos(ci);
     });
   });
@@ -378,18 +436,34 @@ function renderVinosGrupos(ci) {
   const cont = document.querySelector(`.vinos-grupos-lista[data-ci="${ci}"]`);
   const cat = menuActual.vinos[ci];
   cont.innerHTML = cat.grupos.map((g, gi) => `
-    <div class="seccion-edit">
+    <div class="seccion-edit" data-ci="${ci}" data-gi="${gi}">
       <div class="seccion-edit-header">
         <span class="asa-arrastre-grupo" title="Mantén pulsado y arrastra para reordenar toda la denominación">⠿</span>
+        <button type="button" class="btn-toggle-cat" aria-expanded="false"><span class="cat-flecha">▸</span></button>
         <input type="text" placeholder="Denominación de origen (ej. D.O. Rioja)" value="${atributo(g.denominacion)}" data-ci="${ci}" data-gi="${gi}" class="input-vinos-denominacion">
+        <span class="cat-contador"></span>
         <button class="btn-icon btn-borrar-grupo" data-ci="${ci}" data-gi="${gi}" title="Eliminar denominación">🗑️</button>
       </div>
-      <div class="vinos-lista" data-ci="${ci}" data-gi="${gi}"></div>
-      <button class="btn-add-linea btn-add-vino" data-ci="${ci}" data-gi="${gi}">+ Añadir vino</button>
+      <div class="seccion-cuerpo" hidden>
+        <div class="vinos-lista" data-ci="${ci}" data-gi="${gi}"></div>
+        <button class="btn-add-linea btn-add-vino" data-ci="${ci}" data-gi="${gi}">+ Añadir vino</button>
+      </div>
     </div>
   `).join('');
 
-  cat.grupos.forEach((g, gi) => renderVinosLista(ci, gi));
+  cat.grupos.forEach((g, gi) => {
+    renderVinosLista(ci, gi);
+    const grupoEl = cont.querySelector(`.seccion-edit[data-gi="${gi}"]`);
+    aplicarEstadoGrupoVinos(grupoEl, vinosGruposAbiertos.has(g));
+    grupoEl.querySelector('.seccion-edit-header').addEventListener('click', (e) => {
+      const abierto = vinosGruposAbiertos.has(g);
+      const nuevo = alPincharCabeceraDesplegable(e, abierto, '.asa-arrastre-grupo, .btn-borrar-grupo', '.input-vinos-denominacion');
+      if (nuevo === null) return;
+      if (nuevo) vinosGruposAbiertos.add(g); else vinosGruposAbiertos.delete(g);
+      aplicarEstadoGrupoVinos(grupoEl, nuevo);
+    });
+  });
+  actualizarContadoresVinos(ci);
 
   cont.querySelectorAll('.input-vinos-denominacion').forEach((input) => {
     input.addEventListener('input', (e) => {
@@ -438,6 +512,7 @@ function renderVinosLista(ci, gi) {
       </div>
     </div>
   `).join('');
+  actualizarContadoresVinos(ci, gi);
 
   cont.querySelectorAll('input').forEach((input) => {
     input.addEventListener('input', (e) => {
@@ -468,7 +543,9 @@ function renderVinosLista(ci, gi) {
 }
 
 document.getElementById('btn-add-vinos-categoria').addEventListener('click', () => {
-  menuActual.vinos.push({ categoria: 'Nuevo apartado', grupos: [] });
+  const nueva = { categoria: 'Nuevo apartado', grupos: [] };
+  menuActual.vinos.push(nueva);
+  vinosCategoriasAbiertas.add(nueva);
   renderVinosCategorias();
 });
 

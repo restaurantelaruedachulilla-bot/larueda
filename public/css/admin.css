@@ -116,6 +116,10 @@
 }
 .cat-flecha { display: inline-block; transition: transform 0.15s; }
 .cat-card.cat-abierta .cat-flecha { transform: rotate(90deg); }
+.seccion-cuerpo[hidden] { display: none; }
+.vinos-grupos-lista .seccion-edit-header { cursor: pointer; margin-bottom: 0; }
+.vinos-grupos-lista .seccion-edit.grupo-abierto .seccion-edit-header { margin-bottom: 0.6rem; }
+.vinos-grupos-lista .seccion-edit.grupo-abierto .cat-flecha { transform: rotate(90deg); }
 .cat-contador {
   flex-shrink: 0;
   font-size: 0.8rem;
