@@ -444,6 +444,40 @@ a { color: var(--color-brick); }
 }
 .footer-inner p { margin: 0.2rem 0; }
 
+/* Aviso de cookies */
+.enlace-cookies {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.aviso-cookies {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.25rem;
+  background: var(--color-charcoal);
+  color: #e9dfd0;
+  font-size: 0.95rem;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.25);
+}
+.aviso-cookies[hidden] { display: none; }
+.aviso-cookies p { margin: 0; max-width: 40rem; }
+.aviso-cookies-botones { display: flex; gap: 0.6rem; }
+.aviso-cookies .btn { padding: 0.5rem 1.2rem; font-size: 0.95rem; }
+.btn-cookies-rechazar { background: transparent; border-color: #e9dfd0; color: #e9dfd0; }
+
 .cargando { color: #8a7a6a; font-style: italic; }
 
 /* Responsive */

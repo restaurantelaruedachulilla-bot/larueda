@@ -372,9 +372,19 @@
   <div class="container footer-inner">
     <p>© <span id="anio"></span> Restaurante La Rueda · Chulilla</p>
     <p>Avenida Ermita, 15 · 46167 Chulilla, Valencia · 613 72 76 80</p>
+    <p><button type="button" id="cookies-config" class="enlace-cookies" data-i18n>Configurar cookies</button></p>
   </div>
 </footer>
 
+<div id="aviso-cookies" class="aviso-cookies" role="dialog" aria-label="Cookies" hidden>
+  <p data-i18n>Usamos cookies de Google solo para saber si nuestros anuncios te ayudan a reservar mesa. Tú decides.</p>
+  <div class="aviso-cookies-botones">
+    <button type="button" id="cookies-rechazar" class="btn btn-cookies-rechazar" data-i18n>Rechazar</button>
+    <button type="button" id="cookies-aceptar" class="btn btn-primary" data-i18n>Aceptar</button>
+  </div>
+</div>
+
+<script src="js/cookies.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

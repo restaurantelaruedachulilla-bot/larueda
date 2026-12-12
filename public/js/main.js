@@ -406,6 +406,7 @@ formReserva.addEventListener('submit', async (e) => {
 
     mensajeReserva.textContent = `¡Gracias! Hemos recibido tu solicitud de reserva (${json.turno}). Te confirmaremos en breve.`;
     mensajeReserva.classList.add('ok');
+    if (window.conversionReservaGoogle) window.conversionReservaGoogle();
     formReserva.reset();
     selectTurno.innerHTML = '<option value="" data-i18n>Elige antes la fecha y el número de personas</option>';
     avisoGrupoGrande.hidden = true;
