@@ -83,9 +83,84 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 // ---------- Carta ----------
+// ---------- La carta manda sobre los menus ----------
+// Cada plato de la carta tiene un "id" propio y cada linea de un menu puede llevar un "ref" con el
+// id del plato de la carta al que corresponde. Asi, si un plato se oculta o se borra de la carta,
+// desaparece solo de los menus (sin tocar el menu) y reaparece cuando vuelve a la carta.
+// Lo que ve la web y el TPV ya viene calculado (/api/menu); el panel pide los datos tal cual
+// estan guardados (/api/menu?raw=1) para poder editarlos.
+function claveNombrePlato(texto) {
+  return String(texto || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function nuevoIdPlato() {
+  return require('crypto').randomBytes(5).toString('hex');
+}
+
+// Da id a los platos de la carta que no lo tengan y enlaza con la carta las lineas de menu cuyo
+// nombre coincide con un plato de la carta (salvo las que se desvincularon a proposito).
+// Devuelve true si ha cambiado algo.
+function prepararMenu(menu) {
+  let cambio = false;
+  const porNombre = new Map();
+  const porId = new Map();
+  for (const cat of menu.carta || []) {
+    for (const plato of cat.platos || []) {
+      if (!plato.id) { plato.id = nuevoIdPlato(); cambio = true; }
+      porId.set(plato.id, plato);
+      const clave = claveNombrePlato(plato.nombre);
+      if (clave && !porNombre.has(clave)) porNombre.set(clave, plato);
+    }
+  }
+  for (const m of menu.menus || []) {
+    for (const sec of m.secciones || []) {
+      for (const linea of sec.platos || []) {
+        if (linea.sinEnlace) continue;
+        if (linea.ref && porId.has(linea.ref)) continue;
+        const candidato = porNombre.get(claveNombrePlato(linea.nombre));
+        if (candidato && linea.ref !== candidato.id) { linea.ref = candidato.id; cambio = true; }
+      }
+    }
+  }
+  return cambio;
+}
+
+// Copia del menu tal y como lo ven la web y el TPV: una linea enlazada solo se muestra si su plato
+// sigue en la carta y esta visible.
+function menuParaPublico(menu) {
+  const copia = JSON.parse(JSON.stringify(menu));
+  const porId = new Map();
+  for (const cat of copia.carta || []) for (const plato of cat.platos || []) if (plato.id) porId.set(plato.id, plato);
+  for (const m of copia.menus || []) {
+    for (const sec of m.secciones || []) {
+      for (const linea of sec.platos || []) {
+        if (!linea.ref) continue;
+        const enCarta = porId.get(linea.ref);
+        if (!enCarta || enCarta.visible === false) linea.visible = false;
+      }
+    }
+  }
+  return copia;
+}
+
+// Al arrancar: da ids a la carta y enlaza los menus que ya existian.
+(function migrarMenuAlArrancar() {
+  try {
+    const menu = JSON.parse(fs.readFileSync(MENU_PATH, 'utf8'));
+    if (prepararMenu(menu)) fs.writeFileSync(MENU_PATH, JSON.stringify(menu, null, 2), 'utf8');
+  } catch (err) {
+    console.error('No se ha podido preparar el menu al arrancar:', err.message);
+  }
+})();
+
 app.get('/api/menu', (req, res) => {
   const menu = JSON.parse(fs.readFileSync(MENU_PATH, 'utf8'));
-  res.json(menu);
+  res.json(req.query.raw === '1' ? menu : menuParaPublico(menu));
 });
 
 app.put('/api/menu', requiereAdmin, (req, res) => {
@@ -94,6 +169,7 @@ app.put('/api/menu', requiereAdmin, (req, res) => {
     return res.status(400).json({ error: 'Formato de carta inválido' });
   }
   if (!Array.isArray(nuevoMenu.vinos)) nuevoMenu.vinos = [];
+  prepararMenu(nuevoMenu);
   nuevoMenu.actualizado = new Date().toISOString().slice(0, 10);
   fs.writeFileSync(MENU_PATH, JSON.stringify(nuevoMenu, null, 2), 'utf8');
   res.json({ ok: true });

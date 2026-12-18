@@ -112,9 +112,10 @@ async function guardarMenu(msgElId) {
 
 // ---------- Carta ----------
 async function cargarCartaAdmin() {
-  const res = await fetch('/api/menu');
+  const res = await fetch('/api/menu?raw=1');
   menuActual = await res.json();
   if (!Array.isArray(menuActual.vinos)) menuActual.vinos = [];
+  menuActual.carta.forEach((cat) => cat.platos.forEach((pl) => { if (!pl.id) pl.id = idNuevo(); }));
   renderCategorias();
 }
 
@@ -201,7 +202,7 @@ function renderCategorias() {
   cont.querySelectorAll('.btn-add-plato').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       const ci = Number(e.target.dataset.cat);
-      menuActual.carta[ci].platos.push({ nombre: '', descripcion: '', precio: '', alergenos: [], visible: true });
+      menuActual.carta[ci].platos.push({ id: idNuevo(), nombre: '', descripcion: '', precio: '', alergenos: [], visible: true });
       renderPlatos(ci);
     });
   });
@@ -286,7 +287,13 @@ function renderPlatos(ci) {
   cont.querySelectorAll('input, textarea').forEach((input) => {
     input.addEventListener('input', (e) => {
       const { ci, pi, campo } = e.target.dataset;
-      menuActual.carta[ci].platos[pi][campo] = e.target.value;
+      const plato = menuActual.carta[ci].platos[pi];
+      plato[campo] = e.target.value;
+      if (campo === 'nombre' && plato.id) {
+        menuActual.menus.forEach((m) => m.secciones.forEach((sec) => sec.platos.forEach((linea) => {
+          if (linea.ref === plato.id) linea.nombre = e.target.value;
+        })));
+      }
     });
   });
   cont.querySelectorAll('textarea.campo-auto').forEach((ta) => {
@@ -552,7 +559,11 @@ document.getElementById('btn-add-vinos-categoria').addEventListener('click', () 
 // ---------- Menús cerrados (Menú Chulilla, Menú Brasa...) ----------
 function renderMenus() {
   const cont = document.getElementById('lista-menus');
-  cont.innerHTML = menuActual.menus.map((menu, mi) => `
+  const sueltas = menuActual.menus.reduce((n, m) => n + m.secciones.reduce((k, sec) => k + sec.platos.filter((l) => l.nombre.trim() && !platoDeCarta(l.ref)).length, 0), 0);
+  const resumen = sueltas
+    ? `<p class="admin-hint menus-resumen">✍ Hay <strong>${sueltas}</strong> ${sueltas === 1 ? 'plato' : 'platos'} de los menús escritos a mano que no están en la carta. Esos no se ocultan solos. Para enlazar uno, toca su nombre y elígelo de la lista de la carta.</p>`
+    : '<p class="admin-hint menus-resumen">🔗 Todos los platos de los menús salen de la carta: si ocultas un plato en la carta, desaparece solo del menú.</p>';
+  cont.innerHTML = resumen + menuActual.menus.map((menu, mi) => `
     <div class="menu-edit-card" data-menu="${mi}">
       <div class="menu-edit-header">
         <input type="text" value="${atributo(menu.nombre)}" data-mi="${mi}" data-campo="nombre" class="input-menu-campo">
@@ -626,31 +637,102 @@ function renderSecciones(mi) {
       const { mi, si } = e.target.dataset;
       menuActual.menus[mi].secciones[si].platos.push({ nombre: '', descripcion: '', visible: true });
       renderPlatosLinea(Number(mi), Number(si));
+      const entradas = document.querySelectorAll(`.platos-linea-lista[data-mi="${mi}"][data-si="${si}"] .input-nombre-linea`);
+      if (entradas.length) entradas[entradas.length - 1].focus();
     });
   });
+}
+
+// ----- Platos de la carta como fuente de los menús -----
+function normalizar(texto) {
+  return String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function idNuevo() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(5))).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function platoDeCarta(id) {
+  if (!id) return null;
+  for (const cat of menuActual.carta) {
+    const plato = cat.platos.find((x) => x.id === id);
+    if (plato) return { plato, categoria: cat.categoria };
+  }
+  return null;
+}
+
+function platosDeLaCarta() {
+  return menuActual.carta.flatMap((cat) => cat.platos
+    .filter((plato) => plato.id && plato.nombre.trim())
+    .map((plato) => ({ plato, categoria: cat.categoria, visible: plato.visible !== false })));
+}
+
+// Qué categorías de la carta se ofrecen primero según el apartado del menú. Para los principales
+// (y cualquier otro apartado) se ofrece toda la carta.
+function ambitoApartado(titulo) {
+  const t = normalizar(titulo);
+  if (/compartir|entrante|aperitivo/.test(t)) return /^(entrantes|con un par)/;
+  if (/postre/.test(t)) return /postre/;
+  return null;
+}
+
+function estadoLinea(linea) {
+  if (!linea.nombre.trim()) return { clase: 'vacia', texto: '' };
+  if (linea.ref) {
+    const c = platoDeCarta(linea.ref);
+    if (!c) return { clase: 'aviso', texto: '⚠ Ya no está en la carta: no aparece en el menú' };
+    if (c.plato.visible === false) return { clase: 'aviso', texto: '⚠ Está oculto en la carta: no aparece en el menú hasta que lo actives' };
+    return { clase: 'ok', texto: '🔗 De la carta · ' + c.categoria };
+  }
+  return { clase: 'suelta', texto: '✍ Escrito a mano · no está en la carta' };
+}
+
+function pintarEstadoLinea(lineaEl, linea) {
+  const caja = lineaEl.querySelector('.linea-estado');
+  const e = estadoLinea(linea);
+  caja.className = 'linea-estado linea-estado-' + e.clase;
+  caja.innerHTML = e.texto ? `<span>${atributo(e.texto)}</span>${linea.ref ? ' <button type="button" class="linea-desvincular">Desvincular</button>' : ''}` : '';
 }
 
 function renderPlatosLinea(mi, si) {
   const cont = document.querySelector(`.platos-linea-lista[data-mi="${mi}"][data-si="${si}"]`);
   const platos = menuActual.menus[mi].secciones[si].platos;
   cont.innerHTML = platos.map((p, pi) => `
-    <div class="plato-linea ${p.visible === false ? 'plato-oculto' : ''}">
+    <div class="plato-linea ${p.visible === false ? 'plato-oculto' : ''}" data-pi="${pi}">
       <span class="asa-arrastre" title="Mantén pulsado y arrastra para reordenar">⠿</span>
       <div class="plato-linea-campos">
-        <input type="text" value="${atributo(p.nombre)}" data-mi="${mi}" data-si="${si}" data-pi="${pi}" data-campo="nombre" placeholder="Nombre del plato">
+        <div class="linea-nombre-wrap">
+          <input type="text" value="${atributo(p.nombre)}" data-mi="${mi}" data-si="${si}" data-pi="${pi}" data-campo="nombre" class="input-nombre-linea" placeholder="Escribe para buscar en la carta…" autocomplete="off">
+          <div class="sugerencias" hidden></div>
+        </div>
         <input type="text" value="${atributo(p.descripcion)}" data-mi="${mi}" data-si="${si}" data-pi="${pi}" data-campo="descripcion" placeholder="Descripción (opcional)" class="input-descripcion-linea">
+        <div class="linea-estado"></div>
       </div>
       <button class="btn-icon btn-visible-toggle-linea" data-mi="${mi}" data-si="${si}" data-pi="${pi}" title="${p.visible === false ? 'Oculto: pulsa para mostrar' : 'Visible: pulsa para ocultar'}">${p.visible === false ? '🙈' : '👁️'}</button>
       <button class="btn-icon btn-borrar-linea" data-mi="${mi}" data-si="${si}" data-pi="${pi}">🗑️</button>
     </div>
   `).join('');
 
-  cont.querySelectorAll('input').forEach((input) => {
-    input.addEventListener('input', (e) => {
-      const { mi, si, pi, campo } = e.target.dataset;
-      menuActual.menus[mi].secciones[si].platos[pi][campo] = e.target.value;
+  cont.querySelectorAll('.plato-linea').forEach((lineaEl) => {
+    const pi = Number(lineaEl.dataset.pi);
+    const linea = platos[pi];
+    pintarEstadoLinea(lineaEl, linea);
+
+    const entradaDescripcion = lineaEl.querySelector('.input-descripcion-linea');
+    entradaDescripcion.addEventListener('input', (e) => { linea.descripcion = e.target.value; });
+
+    const entradaNombre = lineaEl.querySelector('.input-nombre-linea');
+    activarBuscadorPlato(entradaNombre, lineaEl, linea, mi, si);
+
+    lineaEl.querySelector('.linea-estado').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('linea-desvincular')) return;
+      delete linea.ref;
+      linea.sinEnlace = true;
+      pintarEstadoLinea(lineaEl, linea);
     });
   });
+
   activarArrastre(cont, '.plato-linea', '.asa-arrastre', (origen, destino) => {
     const [plato] = menuActual.menus[mi].secciones[si].platos.splice(origen, 1);
     menuActual.menus[mi].secciones[si].platos.splice(destino, 0, plato);
@@ -658,7 +740,7 @@ function renderPlatosLinea(mi, si) {
   });
   cont.querySelectorAll('.btn-visible-toggle-linea').forEach((btn) => {
     btn.addEventListener('click', (e) => {
-      const { mi, si, pi } = e.target.dataset;
+      const { mi, si, pi } = e.currentTarget.dataset;
       const plato = menuActual.menus[mi].secciones[si].platos[pi];
       plato.visible = plato.visible === false;
       renderPlatosLinea(Number(mi), Number(si));
@@ -666,10 +748,128 @@ function renderPlatosLinea(mi, si) {
   });
   cont.querySelectorAll('.btn-borrar-linea').forEach((btn) => {
     btn.addEventListener('click', (e) => {
-      const { mi, si, pi } = e.target.dataset;
+      const { mi, si, pi } = e.currentTarget.dataset;
       menuActual.menus[mi].secciones[si].platos.splice(Number(pi), 1);
       renderPlatosLinea(Number(mi), Number(si));
     });
+  });
+}
+
+// Buscador de platos: al pulsar en el nombre salen los de la carta (primero los del apartado) y
+// al escribir se busca en TODA la carta. Elegir uno enlaza la línea con ese plato.
+function activarBuscadorPlato(entrada, lineaEl, linea, mi, si) {
+  const caja = lineaEl.querySelector('.sugerencias');
+  let opciones = [];
+  let activa = -1;
+  let escribiendo = false; // solo se filtra por el texto cuando la persona ha empezado a escribir
+
+  function usadosEnEsteMenu() {
+    const usados = new Set();
+    menuActual.menus[mi].secciones.forEach((sec) => sec.platos.forEach((l) => { if (l.ref) usados.add(l.ref); }));
+    return usados;
+  }
+
+  function calcular() {
+    const titulo = menuActual.menus[mi].secciones[si].titulo;
+    const ambito = ambitoApartado(titulo);
+    const enAmbito = (x) => !ambito || ambito.test(normalizar(x.categoria));
+    const palabras = normalizar(entrada.value).split(' ').filter(Boolean);
+    let lista = platosDeLaCarta().filter((x) => x.visible);
+    const buscando = escribiendo && palabras.length > 0;
+    if (buscando) {
+      lista = lista.filter((x) => palabras.every((w) => normalizar(x.plato.nombre).includes(w) || normalizar(x.categoria).includes(w)));
+    } else if (ambito) {
+      lista = lista.filter(enAmbito);
+    }
+    // En el apartado primero; el resto de la carta después
+    const grupos = [];
+    const poner = (titulo, items) => { if (items.length) grupos.push({ titulo, items }); };
+    if (ambito && buscando) {
+      poner('En este apartado', lista.filter(enAmbito));
+      const resto = lista.filter((x) => !enAmbito(x));
+      const porCat = new Map();
+      resto.forEach((x) => { if (!porCat.has(x.categoria)) porCat.set(x.categoria, []); porCat.get(x.categoria).push(x); });
+      porCat.forEach((items, cat) => poner('Más opciones · ' + cat, items));
+    } else {
+      const porCat = new Map();
+      lista.forEach((x) => { if (!porCat.has(x.categoria)) porCat.set(x.categoria, []); porCat.get(x.categoria).push(x); });
+      porCat.forEach((items, cat) => poner(cat, items));
+    }
+    opciones = grupos.flatMap((g) => g.items).slice(0, 60);
+    return { grupos, buscando };
+  }
+
+  function pintar() {
+    const { grupos, buscando } = calcular();
+    const usados = usadosEnEsteMenu();
+    if (!opciones.length) {
+      caja.innerHTML = buscando
+        ? '<div class="sug-vacio">No hay ningún plato así en la carta. Si lo dejas, se guarda escrito a mano.</div>'
+        : '<div class="sug-vacio">No hay platos en la carta para este apartado.</div>';
+      caja.hidden = false;
+      return;
+    }
+    let indice = 0;
+    caja.innerHTML = grupos.map((g) => `
+      <div class="sug-grupo">${atributo(g.titulo)}</div>
+      ${g.items.map((x) => {
+        if (indice >= 60) return '';
+        const html = `<button type="button" class="sug-item${indice === activa ? ' sug-activa' : ''}" data-i="${indice}">
+          <span class="sug-nombre">${atributo(x.plato.nombre)}</span>
+          <span class="sug-extra">${usados.has(x.plato.id) ? '✓ ya está en este menú' : atributo(x.plato.precio || '')}</span>
+        </button>`;
+        indice++;
+        return html;
+      }).join('')}
+    `).join('');
+    caja.hidden = false;
+  }
+
+  function cerrar() { caja.hidden = true; activa = -1; }
+
+  function elegir(i) {
+    const x = opciones[i];
+    if (!x) return;
+    linea.ref = x.plato.id;
+    linea.nombre = x.plato.nombre;
+    delete linea.sinEnlace;
+    if (!linea.descripcion) linea.descripcion = x.plato.descripcion || '';
+    renderPlatosLinea(mi, si);
+  }
+
+  entrada.addEventListener('focus', () => { escribiendo = false; activa = -1; pintar(); });
+  entrada.addEventListener('input', () => {
+    escribiendo = true;
+    linea.nombre = entrada.value;
+    // Si el texto ya no es el del plato enlazado, la línea pasa a ser a mano (o se enlaza sola
+    // si el texto coincide exactamente con otro plato de la carta).
+    const enlazado = linea.ref ? platoDeCarta(linea.ref) : null;
+    if (enlazado && normalizar(enlazado.plato.nombre) !== normalizar(entrada.value)) delete linea.ref;
+    if (!linea.ref && !linea.sinEnlace) {
+      const igual = platosDeLaCarta().find((x) => normalizar(x.plato.nombre) === normalizar(entrada.value));
+      if (igual) linea.ref = igual.plato.id;
+    }
+    pintarEstadoLinea(lineaEl, linea);
+    activa = -1;
+    pintar();
+  });
+  entrada.addEventListener('blur', () => setTimeout(cerrar, 180));
+  entrada.addEventListener('keydown', (e) => {
+    if (caja.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { pintar(); return; }
+    if (e.key === 'Escape') { cerrar(); return; }
+    if (!opciones.length || caja.hidden) return;
+    if (e.key === 'ArrowDown') { activa = Math.min(activa + 1, opciones.length - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { activa = Math.max(activa - 1, 0); e.preventDefault(); }
+    else if (e.key === 'Enter' && activa >= 0) { e.preventDefault(); elegir(activa); return; }
+    else return;
+    pintar();
+    const marcada = caja.querySelector('.sug-activa');
+    if (marcada) marcada.scrollIntoView({ block: 'nearest' });
+  });
+  caja.addEventListener('mousedown', (e) => e.preventDefault());
+  caja.addEventListener('click', (e) => {
+    const boton = e.target.closest('.sug-item');
+    if (boton) elegir(Number(boton.dataset.i));
   });
 }
 

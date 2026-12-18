@@ -390,7 +390,11 @@
 }
 .plato-card .campo-precio { max-width: 112px; flex-shrink: 0; text-align: right; font-weight: 600; }
 .vinos-lista .campo-precio { max-width: none; flex: 1; }
-.plato-card.plato-oculto, .plato-linea.plato-oculto { background: #efe6d6; opacity: 0.65; border-radius: 10px; }
+.plato-card.plato-oculto { background: #efe6d6; opacity: 0.65; border-radius: 10px; }
+/* En los menús no se atenúa la línea entera (taparía el desplegable): solo sus campos */
+.plato-linea.plato-oculto { background: #efe6d6; border-radius: 10px; }
+.plato-linea.plato-oculto input, .plato-linea.plato-oculto .linea-estado, .plato-linea.plato-oculto .btn-icon { opacity: 0.6; }
+.plato-linea:focus-within { position: relative; z-index: 50; }
 .btn-visible-toggle { font-size: 1.1rem; }
 
 .alergenos-selector {
@@ -755,4 +759,82 @@
   .calendario-cifra { font-size: 0.64rem; }
   .form-row-split { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .mapa-grid-visual { grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+}
+
+/* ---------- Buscador de platos de la carta dentro de los menús ---------- */
+.linea-nombre-wrap { position: relative; }
+.linea-nombre-wrap input { width: 100%; }
+.sugerencias {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  width: 100%;
+  min-width: min(340px, 86vw);
+  max-height: 320px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--admin-campo);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(43, 34, 28, 0.22);
+  padding: 0.3rem;
+  overscroll-behavior: contain;
+}
+.sug-grupo {
+  position: sticky;
+  top: -0.3rem;
+  background: #fff;
+  padding: 0.5rem 0.6rem 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-brick);
+}
+.sug-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  text-align: left;
+  color: var(--color-charcoal);
+  cursor: pointer;
+}
+.sug-item:hover, .sug-item.sug-activa { background: #fbf0eb; }
+.sug-nombre { font-weight: 600; }
+.sug-extra { flex-shrink: 0; font-size: 0.78rem; color: #8a7a6a; }
+.sug-vacio { padding: 0.8rem; font-size: 0.88rem; color: #6b5c4f; }
+
+.linea-estado { font-size: 0.78rem; line-height: 1.35; min-height: 0; }
+.linea-estado:empty { display: none; }
+.linea-estado-ok { color: #3d6b2a; }
+.linea-estado-suelta { color: #8a6300; }
+.linea-estado-aviso { color: var(--color-brick-dark); font-weight: 600; }
+.linea-desvincular {
+  background: none;
+  border: none;
+  padding: 0.2rem 0.3rem;
+  margin-left: 0.3rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.menus-resumen { margin-bottom: 1rem; }
+
+@media (max-width: 480px) {
+  /* En el móvil la lista ocupa casi todo el ancho de la pantalla, no solo el de la casilla */
+  .sugerencias { left: -4.1rem; width: calc(100vw - 2.4rem); min-width: 0; max-height: 280px; }
+}
+@media (min-width: 481px) {
+  .sugerencias { min-width: 360px; }
 }
