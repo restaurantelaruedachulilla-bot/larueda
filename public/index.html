@@ -34,6 +34,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#2b221c">
+<link rel="preload" as="image" href="images/galeria/fachada.jpg">
+<script>document.documentElement.classList.add('js');</script>
 <link rel="stylesheet" href="css/style.css">
 
 <script type="application/ld+json">
@@ -84,11 +87,18 @@
 </head>
 <body>
 
-<header class="site-header">
+<div id="aviso-cierre" class="aviso-cierre" hidden>
+  <div class="container">
+    <p data-i18n>📅 Esta semana (del 9 al 15 de noviembre) estamos cerrados por descanso del personal. ¡Volvemos el 16 de noviembre!</p>
+  </div>
+</div>
+
+<header class="site-header" id="cabecera">
   <div class="container header-inner">
     <a href="#inicio" class="logo">
-      <img src="images/logo-rueda.png" alt="" class="logo-icono">
-      La Rueda
+      <img src="images/logo-rueda-crema.png" alt="" class="logo-icono logo-icono-claro" width="30" height="30">
+      <img src="images/logo-rueda.png" alt="" class="logo-icono logo-icono-oscuro" width="30" height="30">
+      <span>La Rueda</span>
     </a>
     <nav class="main-nav" id="main-nav">
       <a href="#chulilla" data-i18n>Chulilla</a>
@@ -108,15 +118,9 @@
         <button type="button" data-idioma="fr" class="idioma-btn">FR</button>
       </div>
     </nav>
-    <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú">☰</button>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav"><span class="nav-toggle-barras"></span></button>
   </div>
 </header>
-
-<div id="aviso-cierre" class="aviso-cierre" hidden>
-  <div class="container">
-    <p data-i18n>📅 Esta semana (del 9 al 15 de noviembre) estamos cerrados por descanso del personal. ¡Volvemos el 16 de noviembre!</p>
-  </div>
-</div>
 
 <section id="inicio" class="hero">
   <div class="hero-overlay"></div>
@@ -129,6 +133,30 @@
       <a href="#reservas" class="btn btn-primary" data-i18n>Reservar mesa</a>
       <a href="#carta" class="btn btn-outline" data-i18n>Ver la carta</a>
       <a href="#menus" class="btn btn-outline" data-i18n>Ver menús</a>
+    </div>
+  </div>
+  <a href="#info-rapida" class="hero-cue" aria-label="Seguir bajando">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+  </a>
+</section>
+
+<section id="info-rapida" class="info-rapida">
+  <div class="container info-rapida-grid">
+    <div class="info-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M9 3v6M17 21V3c-2.5 1.5-3.5 4-3.5 7 0 2 1 3 3.5 3"/></svg>
+      <div><strong data-i18n>Comidas y cenas</strong><small data-i18n>Reserva tu mesa online</small></div>
+    </div>
+    <div class="info-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      <div><strong>Chulilla, Valencia</strong><small data-i18n>Serranía del Turia</small></div>
+    </div>
+    <div class="info-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+      <div><strong data-i18n>4,6 en Google</strong><small data-i18n>Casi 300 opiniones</small></div>
+    </div>
+    <div class="info-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+      <div><strong><a href="tel:+34613727680">613 72 76 80</a></strong><small data-i18n>Llámanos o escríbenos por WhatsApp</small></div>
     </div>
   </div>
 </section>
@@ -201,6 +229,13 @@
   </div>
 </section>
 
+<div class="banda-foto" role="img" aria-label="Plato a la brasa de La Rueda">
+  <blockquote>
+    <span data-i18n>La brasa y el producto del día son nuestro punto de partida, y el pueblo, siempre, el punto de referencia.</span>
+    <cite>Restaurante La Rueda · Chulilla</cite>
+  </blockquote>
+</div>
+
 <section id="carta" class="section section-alt">
   <div class="container">
     <p class="eyebrow" data-i18n>Producto del día</p>
@@ -211,7 +246,7 @@
     </div>
 
     <div class="resenas-caja">
-      <p class="resenas-nota" data-i18n>⭐ 4,6/5 · Más de 245 opiniones en Google · Uno de los mejores restaurantes de Chulilla</p>
+      <p class="resenas-nota" data-i18n>⭐ 4,6/5 · Casi 300 opiniones en Google · Uno de los mejores restaurantes de Chulilla</p>
       <div class="resenas-botones">
         <a class="btn btn-outline" href="https://maps.app.goo.gl/1tyhHZoH5AmwKkeE9" target="_blank" rel="noopener" data-i18n>Ver opiniones en Google</a>
         <a class="btn btn-outline" href="https://www.google.com/maps/place/Restaurante+La+Rueda/@39.647914,-0.8852742,17z/data=!4m8!3m7!1s0xd60eb09495120c5:0xd14a5f3a7127a388!8m2!3d39.647914!4d-0.8852742!9m1!1b1!16s%2Fg%2F11vw_d31w9" target="_blank" rel="noopener" data-i18n>Déjanos tu opinión</a>
@@ -369,12 +404,36 @@
 </section>
 
 <footer class="site-footer">
-  <div class="container footer-inner">
-    <p>© <span id="anio"></span> Restaurante La Rueda · Chulilla</p>
-    <p>Avenida Ermita, 15 · 46167 Chulilla, Valencia · 613 72 76 80</p>
-    <p><button type="button" id="cookies-config" class="enlace-cookies" data-i18n>Configurar cookies</button></p>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-marca">
+        <img src="images/logo-rueda-completo-crema.png" alt="Restaurante La Rueda" loading="lazy">
+        <p data-i18n>Cocina tradicional y brasa, con producto de mercado y raíces de pueblo. Chulilla, Serranía del Turia.</p>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n>Contacto</h4>
+        <p>Avenida Ermita, 15<br>46167 Chulilla, Valencia</p>
+        <p><a href="tel:+34613727680">613 72 76 80</a></p>
+        <p><a href="mailto:restaurantelaruedachulilla@gmail.com">restaurantelaruedachulilla@gmail.com</a></p>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n>Síguenos</h4>
+        <p><a href="https://www.instagram.com/restaurante.larueda/" target="_blank" rel="noopener">Instagram</a></p>
+        <p><a href="https://wa.me/34613727680" target="_blank" rel="noopener">WhatsApp</a></p>
+        <p><a href="https://maps.app.goo.gl/1tyhHZoH5AmwKkeE9" target="_blank" rel="noopener" data-i18n>Opiniones en Google</a></p>
+      </div>
+    </div>
+    <div class="footer-inner">
+      <p>© <span id="anio"></span> Restaurante La Rueda · Chulilla</p>
+      <p><button type="button" id="cookies-config" class="enlace-cookies" data-i18n>Configurar cookies</button></p>
+    </div>
   </div>
 </footer>
+
+<div class="barra-movil" id="barra-movil">
+  <a href="tel:+34613727680" class="btn btn-llamar" data-i18n>Llamar</a>
+  <a href="#reservas" class="btn btn-primary" data-i18n>Reservar mesa</a>
+</div>
 
 <div id="aviso-cookies" class="aviso-cookies" role="dialog" aria-label="Cookies" hidden>
   <p data-i18n>Usamos cookies de Google solo para saber si nuestros anuncios te ayudan a reservar mesa. Tú decides.</p>
@@ -385,6 +444,7 @@
 </div>
 
 <script src="js/cookies.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -51,8 +51,21 @@ const ALERGENOS = [
 // Menú móvil
 const navToggle = document.getElementById('nav-toggle');
 const mainNav = document.getElementById('main-nav');
-navToggle.addEventListener('click', () => mainNav.classList.toggle('open'));
-mainNav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => mainNav.classList.remove('open')));
+function cerrarMenu() {
+  mainNav.classList.remove('open');
+  document.body.classList.remove('nav-abierto');
+  navToggle.setAttribute('aria-expanded', 'false');
+  navToggle.setAttribute('aria-label', 'Abrir menú');
+}
+navToggle.addEventListener('click', () => {
+  const abierto = mainNav.classList.toggle('open');
+  document.body.classList.toggle('nav-abierto', abierto);
+  navToggle.setAttribute('aria-expanded', String(abierto));
+  navToggle.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
+});
+mainNav.querySelectorAll('a').forEach((a) => a.addEventListener('click', cerrarMenu));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
+window.addEventListener('resize', () => { if (window.innerWidth > 860) cerrarMenu(); });
 
 // Galería (lightbox)
 const lightbox = document.getElementById('lightbox');
@@ -84,8 +97,8 @@ async function cargarCarta() {
     contenedorCarta.innerHTML = data.carta
       .map((cat) => ({ ...cat, platos: cat.platos.filter((p) => p.visible !== false) }))
       .filter((cat) => cat.platos.length)
-      .map((cat) => `
-      <div class="carta-categoria">
+      .map((cat, idx) => `
+      <div class="carta-categoria" id="carta-cat-${idx}">
         <h3 data-i18n>${escapeHtml(cat.categoria)}</h3>
         ${cat.nota ? `<p class="carta-categoria-nota" data-i18n>${escapeHtml(cat.nota)}</p>` : ''}
         ${cat.platos.map((p) => `
@@ -100,6 +113,18 @@ async function cargarCarta() {
         `).join('')}
       </div>
     `).join('') + leyendaAlergenos();
+
+    // Accesos rápidos a cada apartado de la carta (útil en el móvil, donde la carta es larga).
+    const hijoPrevio = document.getElementById('carta-indice');
+    if (hijoPrevio) hijoPrevio.remove();
+    const indice = document.createElement('nav');
+    indice.id = 'carta-indice';
+    indice.className = 'carta-indice';
+    indice.setAttribute('aria-label', 'Apartados de la carta');
+    indice.innerHTML = Array.from(contenedorCarta.querySelectorAll('.carta-categoria h3'))
+      .map((h3, i) => `<a href="#carta-cat-${i}" data-i18n>${escapeHtml(h3.textContent)}</a>`)
+      .join('');
+    contenedorCarta.parentNode.insertBefore(indice, contenedorCarta);
 
     contenedorVinos.innerHTML = (data.vinos || [])
       .map((cat) => ({
@@ -147,7 +172,7 @@ async function cargarCarta() {
       </div>
     `).join('');
 
-    refrescarTraduccion([avisoCarta, contenedorCarta, contenedorVinos, contenedorMenus]);
+    refrescarTraduccion([avisoCarta, indice, contenedorCarta, contenedorVinos, contenedorMenus]);
   } catch (err) {
     contenedorCarta.innerHTML = '<p class="cargando">No se ha podido cargar la carta. Inténtalo de nuevo más tarde.</p>';
     contenedorVinos.innerHTML = '';
