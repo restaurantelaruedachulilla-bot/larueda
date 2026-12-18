@@ -559,11 +559,7 @@ document.getElementById('btn-add-vinos-categoria').addEventListener('click', () 
 // ---------- Menús cerrados (Menú Chulilla, Menú Brasa...) ----------
 function renderMenus() {
   const cont = document.getElementById('lista-menus');
-  const sueltas = menuActual.menus.reduce((n, m) => n + m.secciones.reduce((k, sec) => k + sec.platos.filter((l) => l.nombre.trim() && !platoDeCarta(l.ref)).length, 0), 0);
-  const resumen = sueltas
-    ? `<p class="admin-hint menus-resumen">✍ Hay <strong>${sueltas}</strong> ${sueltas === 1 ? 'plato' : 'platos'} de los menús escritos a mano que no están en la carta. Esos no se ocultan solos. Para enlazar uno, toca su nombre y elígelo de la lista de la carta.</p>`
-    : '<p class="admin-hint menus-resumen">🔗 Todos los platos de los menús salen de la carta: si ocultas un plato en la carta, desaparece solo del menú.</p>';
-  cont.innerHTML = resumen + menuActual.menus.map((menu, mi) => `
+  cont.innerHTML = menuActual.menus.map((menu, mi) => `
     <div class="menu-edit-card" data-menu="${mi}">
       <div class="menu-edit-header">
         <input type="text" value="${atributo(menu.nombre)}" data-mi="${mi}" data-campo="nombre" class="input-menu-campo">
@@ -688,12 +684,7 @@ function estadoLinea(linea) {
   return { clase: 'suelta', texto: '✍ Escrito a mano · no está en la carta' };
 }
 
-function pintarEstadoLinea(lineaEl, linea) {
-  const caja = lineaEl.querySelector('.linea-estado');
-  const e = estadoLinea(linea);
-  caja.className = 'linea-estado linea-estado-' + e.clase;
-  caja.innerHTML = e.texto ? `<span>${atributo(e.texto)}</span>${linea.ref ? ' <button type="button" class="linea-desvincular">Desvincular</button>' : ''}` : '';
-}
+function pintarEstadoLinea() {} // sin avisos en pantalla: el enlace con la carta funciona en silencio
 
 function renderPlatosLinea(mi, si) {
   const cont = document.querySelector(`.platos-linea-lista[data-mi="${mi}"][data-si="${si}"]`);
@@ -703,11 +694,10 @@ function renderPlatosLinea(mi, si) {
       <span class="asa-arrastre" title="Mantén pulsado y arrastra para reordenar">⠿</span>
       <div class="plato-linea-campos">
         <div class="linea-nombre-wrap">
-          <input type="text" value="${atributo(p.nombre)}" data-mi="${mi}" data-si="${si}" data-pi="${pi}" data-campo="nombre" class="input-nombre-linea" placeholder="Escribe para buscar en la carta…" autocomplete="off">
+          <input type="text" value="${atributo(p.nombre)}" data-mi="${mi}" data-si="${si}" data-pi="${pi}" data-campo="nombre" class="input-nombre-linea" placeholder="Nombre del plato" autocomplete="off">
           <div class="sugerencias" hidden></div>
         </div>
         <input type="text" value="${atributo(p.descripcion)}" data-mi="${mi}" data-si="${si}" data-pi="${pi}" data-campo="descripcion" placeholder="Descripción (opcional)" class="input-descripcion-linea">
-        <div class="linea-estado"></div>
       </div>
       <button class="btn-icon btn-visible-toggle-linea" data-mi="${mi}" data-si="${si}" data-pi="${pi}" title="${p.visible === false ? 'Oculto: pulsa para mostrar' : 'Visible: pulsa para ocultar'}">${p.visible === false ? '🙈' : '👁️'}</button>
       <button class="btn-icon btn-borrar-linea" data-mi="${mi}" data-si="${si}" data-pi="${pi}">🗑️</button>
@@ -725,12 +715,6 @@ function renderPlatosLinea(mi, si) {
     const entradaNombre = lineaEl.querySelector('.input-nombre-linea');
     activarBuscadorPlato(entradaNombre, lineaEl, linea, mi, si);
 
-    lineaEl.querySelector('.linea-estado').addEventListener('click', (e) => {
-      if (!e.target.classList.contains('linea-desvincular')) return;
-      delete linea.ref;
-      linea.sinEnlace = true;
-      pintarEstadoLinea(lineaEl, linea);
-    });
   });
 
   activarArrastre(cont, '.plato-linea', '.asa-arrastre', (origen, destino) => {
@@ -803,20 +787,17 @@ function activarBuscadorPlato(entrada, lineaEl, linea, mi, si) {
     const { grupos, buscando } = calcular();
     const usados = usadosEnEsteMenu();
     if (!opciones.length) {
-      caja.innerHTML = buscando
-        ? '<div class="sug-vacio">No hay ningún plato así en la carta. Si lo dejas, se guarda escrito a mano.</div>'
-        : '<div class="sug-vacio">No hay platos en la carta para este apartado.</div>';
-      caja.hidden = false;
+      caja.innerHTML = '';
+      caja.hidden = true;
       return;
     }
     let indice = 0;
     caja.innerHTML = grupos.map((g) => `
-      <div class="sug-grupo">${atributo(g.titulo)}</div>
       ${g.items.map((x) => {
         if (indice >= 60) return '';
         const html = `<button type="button" class="sug-item${indice === activa ? ' sug-activa' : ''}" data-i="${indice}">
           <span class="sug-nombre">${atributo(x.plato.nombre)}</span>
-          <span class="sug-extra">${usados.has(x.plato.id) ? '✓ ya está en este menú' : atributo(x.plato.precio || '')}</span>
+          <span class="sug-extra">${atributo(x.plato.precio || '')}</span>
         </button>`;
         indice++;
         return html;

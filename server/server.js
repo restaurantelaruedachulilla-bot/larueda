@@ -175,6 +175,55 @@ app.put('/api/menu', requiereAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- Acceso del TPV (solo lectura) ----------
+// El TPV del restaurante consulta aqui las reservas del dia para ponerlas en su mesa. Usa una clave
+// propia (no la contrasena del panel) que se crea sola la primera vez y vive en el disco de datos.
+const TPV_CLAVE_PATH = path.join(DATA_DIR, 'tpv-clave.txt');
+function claveTpv() {
+  if (!fs.existsSync(TPV_CLAVE_PATH)) fs.writeFileSync(TPV_CLAVE_PATH, crypto.randomBytes(16).toString('hex'), 'utf8');
+  return fs.readFileSync(TPV_CLAVE_PATH, 'utf8').trim();
+}
+function requiereTpv(req, res, next) {
+  const dada = String(req.headers['x-tpv-clave'] || '');
+  const buena = claveTpv();
+  const iguales = dada.length === buena.length && crypto.timingSafeEqual(Buffer.from(dada), Buffer.from(buena));
+  if (!iguales) return res.status(401).json({ error: 'Clave del TPV incorrecta' });
+  next();
+}
+
+// La clave solo la ve quien tiene la contrasena del panel (el TPV la pide una vez al conectarse)
+app.get('/api/admin/tpv-clave', requiereAdmin, (req, res) => res.json({ clave: claveTpv() }));
+
+app.get('/api/tpv/mesas', requiereTpv, (req, res) => {
+  res.json(leerConfig().mesas.map((m) => ({ id: m.id, nombre: m.nombre, zona: m.zona, capacidad: m.capacidad })));
+});
+
+// Reservas activas entre dos fechas (AAAA-MM-DD, ambas incluidas): las de la web y las del panel
+app.get('/api/tpv/reservas', requiereTpv, (req, res) => {
+  const fecha = /^\d{4}-\d{2}-\d{2}$/;
+  const desde = fecha.test(req.query.desde || '') ? req.query.desde : new Date().toLocaleDateString('sv-SE');
+  const hasta = fecha.test(req.query.hasta || '') ? req.query.hasta : desde;
+  const lista = leerReservas()
+    .filter((r) => r.estado !== 'cancelada' && r.fecha >= desde && r.fecha <= hasta)
+    .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
+    .map((r) => ({
+      id: r.id,
+      fecha: r.fecha,
+      hora: r.hora,
+      turno: r.franjaNombre,
+      personas: r.personas,
+      nombre: r.nombre,
+      telefono: r.telefono,
+      comentarios: r.comentarios || '',
+      zona: r.zonaPreferida || '',
+      mesaIds: Array.isArray(r.mesaIds) ? r.mesaIds : (r.mesaId ? [r.mesaId] : []),
+      mesaNombre: r.mesaNombre || '',
+      estado: r.estado,
+      origen: r.creadaPorAdmin ? 'panel' : 'web',
+    }));
+  res.json({ reservas: lista });
+});
+
 // ---------- Configuracion (mesas, franjas, turno) ----------
 function leerConfig() {
   return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
