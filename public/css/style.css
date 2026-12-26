@@ -1157,3 +1157,7 @@ section[id] { scroll-margin-top: calc(var(--alto-cabecera) - 4px); }
 
 /* La barra móvil no debe taparse con el aviso de cookies ni con el formulario */
 body:has(#aviso-cookies:not([hidden])) .barra-movil { transform: translateY(110%); }
+
+/* Horario del mes */
+.horario-mes { text-align: center; }
+.horario-mes img { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto 1.6rem; border-radius: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, .14); }

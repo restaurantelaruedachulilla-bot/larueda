@@ -445,3 +445,9 @@ formReserva.addEventListener('submit', async (e) => {
     refrescarTraduccion([selectTurno, btnReservar]);
   }
 });
+
+// El horario de enero se quita solo cuando termina el mes.
+(function ocultarHorarioPasado() {
+  const horario = document.getElementById('horario');
+  if (horario && new Date() >= new Date(2027, 1, 1)) horario.hidden = true;
+})();
